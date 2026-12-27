@@ -1,0 +1,1258 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Control de Bautismos 2027 · Capítulo 12</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'] },
+          colors: {
+            navy: {
+              50: '#f0f4f8',
+              100: '#d9e2ec',
+              600: '#1e3a5f',
+              700: '#162d4c',
+              800: '#0f2038',
+              900: '#0a1628',
+            },
+            gold: {
+              50: '#fcf9f2',
+              100: '#f5ecd7',
+              400: '#c9a24b',
+              500: '#b08930',
+              600: '#8f6e22',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #f5f5f7;
+      color: #1d1d1f;
+      -webkit-font-smoothing: antialiased;
+    }
+    .glass-header {
+      background: rgba(255, 255, 255, 0.86);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+    .tab-btn.active {
+      background-color: #0f2038;
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(15, 32, 56, 0.18);
+    }
+    .calendar-cell {
+      min-height: 92px;
+      transition: background-color 0.15s ease;
+    }
+    .calendar-cell:hover {
+      background-color: #f8fafc;
+    }
+    /* Estilos de impresión limpios para la Agenda Bautismal */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      #view-agenda {
+        display: block !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      #printable-agenda {
+        border: none !important;
+        box-shadow: none !important;
+        padding: 12px 18px !important;
+        margin: 0 !important;
+        max-width: 100% !important;
+      }
+      .print-input {
+        border: none !important;
+        background: transparent !important;
+        padding: 0 !important;
+        resize: none !important;
+        overflow: visible !important;
+        box-shadow: none !important;
+        font-weight: 500;
+        color: #111827 !important;
+      }
+      .print-divider {
+        border-color: #d1d5db !important;
+      }
+      @page {
+        margin: 12mm;
+        size: letter portrait;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast de notificaciones (reemplaza alert()) -->
+  <div id="toast" class="no-print fixed bottom-6 right-6 z-50 hidden transform transition-all duration-300 translate-y-2 opacity-0">
+    <div id="toast-content" class="bg-navy-800 text-white px-5 py-3 rounded-2xl shadow-xl text-sm font-medium flex items-center gap-2.5 border border-white/10">
+      <svg class="w-4 h-4 text-gold-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+      </svg>
+      <span id="toast-msg">Guardado</span>
+    </div>
+  </div>
+
+  <!-- Encabezado principal -->
+  <header class="no-print sticky top-0 z-30 glass-header border-b border-gray-200/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl bg-navy-800 text-white flex items-center justify-center shadow-sm shrink-0">
+            <svg class="w-5 h-5 text-gold-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-lg sm:text-xl font-semibold tracking-tight text-navy-900">Control de Bautismos 2027</h1>
+            <p class="text-xs text-gray-500">Coordinación Misional de Barrio · Predicad Mi Evangelio (Capítulo 12)</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Botón Agregar -->
+          <button id="btn-open-modal" class="inline-flex items-center gap-2 bg-navy-800 hover:bg-navy-700 text-white text-sm font-medium px-4 py-2.5 rounded-xl transition shadow-sm cursor-pointer">
+            <svg class="w-4 h-4 text-gold-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+            </svg>
+            <span>Nuevo Bautismo</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Navegación por pestañas -->
+      <nav class="mt-4 flex flex-wrap gap-2 bg-gray-200/70 p-1.5 rounded-2xl w-full sm:w-fit">
+        <button data-tab="calendar" class="tab-btn active px-4 py-2 rounded-xl text-sm font-medium text-gray-700 transition cursor-pointer flex-1 sm:flex-none text-center">
+          Calendario y Control
+        </button>
+        <button data-tab="countdown" class="tab-btn px-4 py-2 rounded-xl text-sm font-medium text-gray-700 hover:text-navy-900 transition cursor-pointer flex-1 sm:flex-none text-center">
+          Cuenta Regresiva (T-28)
+        </button>
+        <button data-tab="agenda" class="tab-btn px-4 py-2 rounded-xl text-sm font-medium text-gray-700 hover:text-navy-900 transition cursor-pointer flex-1 sm:flex-none text-center">
+          Agenda del Servicio (PDF)
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Contenido principal -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <!-- Resumen rápido KPIs -->
+    <section id="kpi-strip" class="no-print grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
+      <div class="bg-white rounded-2xl p-4 border border-gray-200/70 shadow-sm">
+        <p class="text-xs font-medium text-gray-500">Total registrados 2027</p>
+        <p id="kpi-total" class="text-2xl font-semibold text-navy-900 mt-1">0</p>
+      </div>
+      <div class="bg-white rounded-2xl p-4 border border-gray-200/70 shadow-sm">
+        <p class="text-xs font-medium text-gray-500">Fechas firmes</p>
+        <p id="kpi-firm" class="text-2xl font-semibold text-emerald-700 mt-1">0</p>
+      </div>
+      <div class="bg-white rounded-2xl p-4 border border-gray-200/70 shadow-sm">
+        <p class="text-xs font-medium text-gray-500">En preparación</p>
+        <p id="kpi-prep" class="text-2xl font-semibold text-amber-600 mt-1">0</p>
+      </div>
+      <div class="bg-white rounded-2xl p-4 border border-gray-200/70 shadow-sm">
+        <p class="text-xs font-medium text-gray-500">Avance promedio Cap. 12</p>
+        <p id="kpi-avg" class="text-2xl font-semibold text-navy-700 mt-1">0%</p>
+      </div>
+    </section>
+
+    <!-- VISTA 1: CALENDARIO Y TABLERO MAESTRO -->
+    <section id="view-calendar" class="space-y-6">
+      <!-- Calendario Mensual 2027 -->
+      <div class="bg-white rounded-3xl border border-gray-200/80 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-gray-100 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <button id="prev-month" class="p-2 rounded-xl border border-gray-200 hover:bg-gray-50 text-gray-700 transition cursor-pointer" title="Mes anterior">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+            </button>
+            <h2 id="calendar-title" class="text-lg font-semibold text-navy-900 min-w-[160px] text-center">Enero 2027</h2>
+            <button id="next-month" class="p-2 rounded-xl border border-gray-200 hover:bg-gray-50 text-gray-700 transition cursor-pointer" title="Mes siguiente">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+            </button>
+          </div>
+          <div class="flex flex-wrap items-center gap-3 text-xs text-gray-600">
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Fecha firme</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> En preparación</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span> Pospuesto (privado)</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-navy-600"></span> Completado</span>
+          </div>
+        </div>
+
+        <!-- Días de la semana -->
+        <div class="grid grid-cols-7 bg-gray-50/80 border-b border-gray-100 text-center text-xs font-semibold text-gray-500 uppercase tracking-wider py-2.5">
+          <div>Dom</div><div>Lun</div><div>Mar</div><div>Mié</div><div>Jue</div><div>Vie</div><div>Sáb</div>
+        </div>
+        <!-- Cuadrícula de días -->
+        <div id="calendar-grid" class="grid grid-cols-7 divide-x divide-y divide-gray-100"></div>
+      </div>
+
+      <!-- Tabla Maestra de Seguimiento -->
+      <div class="bg-white rounded-3xl border border-gray-200/80 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base font-semibold text-navy-900">Bautismos y Seguimiento</h3>
+            <p class="text-xs text-gray-500">Haz clic en editar para actualizar el checklist o abrir la agenda imprimible.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="search-input" type="text" placeholder="Buscar nombre o misionero..." class="text-sm border border-gray-200 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-navy-600/20 focus:border-navy-600 w-full sm:w-52" />
+            <select id="filter-status" class="text-sm border border-gray-200 rounded-xl px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-navy-600/20 focus:border-navy-600 w-full sm:w-auto">
+              <option value="all">Todos los estados</option>
+              <option value="Fecha firme">Fecha firme</option>
+              <option value="En preparación">En preparación</option>
+              <option value="Pospuesto en privado">Pospuesto en privado</option>
+              <option value="Completado">Completado</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-gray-50/70 border-b border-gray-100 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                <th class="px-5 py-3">Candidato(a) / Familia</th>
+                <th class="px-4 py-3">Fecha y Hora</th>
+                <th class="px-4 py-3">Misioneros / Enlace</th>
+                <th class="px-4 py-3">Estado</th>
+                <th class="px-4 py-3">Avance Cap. 12</th>
+                <th class="px-5 py-3 text-right">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="table-body" class="divide-y divide-gray-100 text-sm"></tbody>
+          </table>
+        </div>
+        <div id="empty-state" class="hidden py-12 text-center text-gray-500 text-sm">
+          No se encontraron bautismos con los filtros actuales.
+        </div>
+      </div>
+    </section>
+
+    <!-- VISTA 2: CUENTA REGRESIVA (T-28 a T-0) -->
+    <section id="view-countdown" class="hidden space-y-6">
+      <div class="bg-white rounded-3xl border border-gray-200/80 shadow-sm p-5 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+          <div>
+            <h2 class="text-lg font-semibold text-navy-900">Alertas de Cuenta Regresiva (T-28 a T-0)</h2>
+            <p class="text-xs text-gray-500">Verifica con anticipación cada pilar del Capítulo 12 para evitar prisas de último minuto.</p>
+          </div>
+          <span class="inline-flex items-center gap-1.5 text-xs font-medium bg-gold-50 text-gold-600 border border-gold-100 px-3 py-1.5 rounded-full">
+            Regla sugerida: entrevista lista en T-7
+          </span>
+        </div>
+
+        <div id="countdown-cards" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+        <div id="countdown-empty" class="hidden py-10 text-center text-gray-500 text-sm">
+          No hay bautismos activos para mostrar alertas.
+        </div>
+      </div>
+    </section>
+
+    <!-- VISTA 3: AGENDA DEL SERVICIO BAUTISMAL (IMPRIMIBLE / PDF) -->
+    <section id="view-agenda" class="hidden space-y-5">
+      <!-- Barra de controles de la Agenda (no se imprime) -->
+      <div class="no-print bg-white rounded-2xl border border-gray-200/80 shadow-sm p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 flex-1">
+          <label for="agenda-selector" class="text-sm font-medium text-gray-700 whitespace-nowrap">Seleccionar bautismo:</label>
+          <select id="agenda-selector" class="text-sm border border-gray-200 rounded-xl px-3 py-2 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-navy-600/20 focus:border-navy-600 w-full sm:max-w-xs"></select>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-save-agenda" class="inline-flex items-center gap-1.5 bg-navy-800 hover:bg-navy-700 text-white text-sm font-medium px-3.5 py-2 rounded-xl transition cursor-pointer">
+            <svg class="w-4 h-4 text-gold-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"></path></svg>
+            Guardar Agenda
+          </button>
+          <button id="btn-copy-whatsapp" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium px-3.5 py-2 rounded-xl transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+            Copiar WhatsApp
+          </button>
+          <button id="btn-print-agenda" class="inline-flex items-center gap-1.5 bg-white border border-gray-300 hover:bg-gray-50 text-navy-900 text-sm font-medium px-3.5 py-2 rounded-xl transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
+            Imprimir / PDF
+          </button>
+        </div>
+      </div>
+
+      <!-- Hoja imprimible del Programa Bautismal -->
+      <div id="printable-agenda" class="bg-white rounded-3xl border border-gray-200/90 shadow-sm p-6 sm:p-10 max-w-4xl mx-auto">
+        <!-- Encabezado ceremonial -->
+        <div class="text-center border-b-2 border-navy-800 pb-5 mb-6 print-divider">
+          <p class="text-[11px] uppercase tracking-[0.22em] text-gold-600 font-semibold">La Iglesia de Jesucristo de los Santos de los Últimos Días</p>
+          <h2 class="text-2xl sm:text-3xl font-semibold text-navy-900 mt-1.5 tracking-tight">Servicio Bautismal</h2>
+          <p class="text-sm text-gray-500 mt-1">Programa sugerido · Predicad Mi Evangelio, Capítulo 12</p>
+        </div>
+
+        <!-- Datos generales del encabezado -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-gray-50/70 p-4 rounded-2xl border border-gray-200/70 mb-6 print-divider">
+          <div>
+            <label class="block text-[11px] uppercase tracking-wider text-gray-500 font-semibold mb-1">Candidato(a) al bautismo</label>
+            <input id="ag-name" type="text" class="print-input w-full text-sm font-semibold text-navy-900 bg-white border border-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-navy-600/20" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] uppercase tracking-wider text-gray-500 font-semibold mb-1">Fecha</label>
+              <input id="ag-date" type="text" placeholder="DD/MM/2027" class="print-input w-full text-sm bg-white border border-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-navy-600/20" />
+            </div>
+            <div>
+              <label class="block text-[11px] uppercase tracking-wider text-gray-500 font-semibold mb-1">Hora</label>
+              <input id="ag-time" type="text" placeholder="18:00 hrs" class="print-input w-full text-sm bg-white border border-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-navy-600/20" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-[11px] uppercase tracking-wider text-gray-500 font-semibold mb-1">Lugar / Capilla</label>
+            <input id="ag-place" type="text" class="print-input w-full text-sm bg-white border border-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-navy-600/20" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] uppercase tracking-wider text-gray-500 font-semibold mb-1">Preside (Obispado)</label>
+              <input id="ag-presides" type="text" placeholder="Nombre y llamamiento" class="print-input w-full text-sm bg-white border border-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-navy-600/20" />
+            </div>
+            <div>
+              <label class="block text-[11px] uppercase tracking-wider text-gray-500 font-semibold mb-1">Dirige</label>
+              <input id="ag-conducts" type="text" placeholder="Líder del sacerdocio" class="print-input w-full text-sm bg-white border border-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-navy-600/20" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 10 puntos del Capítulo 12 -->
+        <div class="divide-y divide-gray-200/80 text-sm">
+          <!-- 1 -->
+          <div class="py-3 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+            <div class="sm:col-span-5 font-semibold text-navy-900">1. Música de preludio</div>
+            <div class="sm:col-span-7">
+              <input id="ag-prelude" type="text" placeholder="Quién toca o pista seleccionada" class="print-input w-full bg-white border border-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-navy-600/20" />
+            </div>
+          </div>
+          <!-- 2 -->
+          <div class="py-3 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+            <div class="sm:col-span-5 font-semibold text-navy-900">2. Breve bienvenida</div>
+            <div class="sm:col-span-7">
+              <input id="ag-welcome" type="text" placeholder="Líder del sacerdocio que dirige el servicio" class="print-input w-full bg-white border border-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-navy-600/20" />
+            </div>
+          </div>
+          <!-- 3 -->
+          <div class="py-3 grid grid-cols-1 sm:grid-cols-12 gap-2 items-start">
+            <div class="sm:col-span-5 font-semibold text-navy-900 pt-1">3. Himno y oración de apertura</div>
+            <div class="sm:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input id="ag-opening-hymn" type="text" placeholder="Himno (N.º y título)" class="print-input w-full bg-white border border-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-navy-600/20" />
+              <input id="ag-opening-prayer" type="text" placeholder="Oración: Nombre" class="print-input w-full bg-white border border-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-navy-600/20" />
+            </div>
+          </div>
+          <!-- 4 -->
+          <div class="py-3 grid grid-cols-1 sm:grid-cols-12 gap-2 items-start">
+            <div class="sm:col-span-5 pt-1">
+              <div class="font-semibold text-navy-900">4. Mensajes breves</div>
+              <p class="text-xs text-gray-500">El bautismo y el don del Espíritu Santo</p>
+            </div>
+            <div class="sm:col-span-7 space-y-2">
+              <input id="ag-talk-1" type="text" placeholder="Mensaje 1: Tema, discursante y duración (ej. 5 min)" class="print-input w-full bg-white border border-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-navy-600/20" />
+              <input id="ag-talk-2" type="text" placeholder="Mensaje 2 (opcional): Tema, discursante y duración" class="print-input w-full bg-white border border-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-navy-600/20" />
+            </div>
+          </div>
+          <!-- 5 -->
+          <div class="py-3 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+            <div class="sm:col-span-5 font-semibold text-navy-900">5. Número musical</div>
+            <div class="sm:col-span-7">
+              <input id="ag-musical" type="text" placeholder="Intérprete y canción/himno" class="print-input w-full bg-white border border-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-navy-600/20" />
+            </div>
+          </div>
+          <!-- 6 -->
+          <div class="py-3 grid grid-cols-1 sm:grid-cols-12 gap-2 items-start bg-navy-50/40 -mx-2 px-2 rounded-xl">
+            <div class="sm:col-span-5 pt-1">
+              <div class="font-semibold text-navy-900">6. El bautismo</div>
+              <p class="text-xs text-gray-500">Ordenanza y dos testigos</p>
+            </div>
+            <div class="sm:col-span-7 space-y-2">
+              <input id="ag-baptizer" type="text" placeholder="Quién bautiza" class="print-input w-full bg-white border border-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-navy-600/20" />
+              <div class="grid grid-cols-2 gap-2">
+                <input id="ag-witness-1" type="text" placeholder="Testigo 1" class="print-input w-full bg-white border border-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-navy-600/20" />
+                <input id="ag-witness-2" type="text" placeholder="Testigo 2" class="print-input w-full bg-white border border-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-navy-600/20" />
+              </div>
+              <input id="ag-baptism-notes" type="text" placeholder="Logística: ropa blanca, toallas, temperatura del agua" class="print-input w-full text-xs bg-white border border-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-navy-600/20" />
+            </div>
+          </div>
+          <!-- 7 -->
+          <div class="py-3 grid grid-cols-1 sm:grid-cols-12 gap-2 items-start">
+            <div class="sm:col-span-5 pt-1">
+              <div class="font-semibold text-navy-900">7. Tiempo de reverencia</div>
+              <p class="text-xs text-gray-500">Mientras se cambian a ropa seca (himnos/Primaria o presentación breve)</p>
+            </div>
+            <div class="sm:col-span-7">
+              <textarea id="ag-reverence" rows="2" placeholder="Ej. Cantar canciones de la Primaria o presentación breve de los misioneros" class="print-input w-full bg-white border border-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-navy-600/20"></textarea>
+            </div>
+          </div>
+          <!-- 8 -->
+          <div class="py-3 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+            <div class="sm:col-span-5">
+              <div class="font-semibold text-navy-900">8. Testimonios</div>
+              <p class="text-xs text-gray-500">Nuevos miembros, si así lo desean</p>
+            </div>
+            <div class="sm:col-span-7">
+              <input id="ag-testimonies" type="text" placeholder="Notas u orden (opcional)" class="print-input w-full bg-white border border-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-navy-600/20" />
+            </div>
+          </div>
+          <!-- 9 -->
+          <div class="py-3 grid grid-cols-1 sm:grid-cols-12 gap-2 items-start">
+            <div class="sm:col-span-5 font-semibold text-navy-900 pt-1">9. Himno y oración finales</div>
+            <div class="sm:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input id="ag-closing-hymn" type="text" placeholder="Himno (N.º y título)" class="print-input w-full bg-white border border-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-navy-600/20" />
+              <input id="ag-closing-prayer" type="text" placeholder="Oración: Nombre" class="print-input w-full bg-white border border-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-navy-600/20" />
+            </div>
+          </div>
+          <!-- 10 -->
+          <div class="py-3 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+            <div class="sm:col-span-5 font-semibold text-navy-900">10. Música de posludio</div>
+            <div class="sm:col-span-7">
+              <input id="ag-postlude" type="text" placeholder="Quién toca o pista seleccionada" class="print-input w-full bg-white border border-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-navy-600/20" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Pie de página de confirmación -->
+        <div class="mt-6 pt-4 border-t border-gray-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-gray-500">
+          <span><strong>Confirmación en Reunión Sacramental:</strong> <span id="ag-confirm-date">—</span></span>
+          <span>Generado para Coordinación Misional de Barrio · 2027</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL: AGREGAR / EDITAR BAUTISMO -->
+  <div id="modal" class="no-print fixed inset-0 z-40 hidden items-center justify-center bg-navy-900/40 backdrop-blur-xs p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl shadow-2xl border border-gray-200 max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
+        <h3 id="modal-title" class="text-lg font-semibold text-navy-900">Nuevo Bautismo</h3>
+        <button id="btn-close-modal" class="p-2 rounded-xl text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+        </button>
+      </div>
+
+      <form id="baptism-form" class="p-6 overflow-y-auto space-y-5 flex-1">
+        <input type="hidden" id="f-id" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1">Nombre completo o familia *</label>
+            <input id="f-name" type="text" required placeholder="Ej. Carlos Mendoza López" class="w-full text-sm border border-gray-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-navy-600/20 focus:border-navy-600" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1">Fecha tentativa bautismo *</label>
+            <input id="f-date" type="date" required class="w-full text-sm border border-gray-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-navy-600/20 focus:border-navy-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1">Hora</label>
+            <input id="f-time" type="text" placeholder="18:00 hrs" class="w-full text-sm border border-gray-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-navy-600/20 focus:border-navy-600" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1">Lugar / Capilla</label>
+            <input id="f-place" type="text" placeholder="Capilla del Barrio" class="w-full text-sm border border-gray-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-navy-600/20 focus:border-navy-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1">Estado</label>
+            <select id="f-status" class="w-full text-sm border border-gray-200 rounded-xl px-3.5 py-2.5 bg-white focus:outline-none focus:ring-2 focus:ring-navy-600/20 focus:border-navy-600">
+              <option value="En preparación">En preparación</option>
+              <option value="Fecha firme">Fecha firme</option>
+              <option value="Pospuesto en privado">Pospuesto en privado</option>
+              <option value="Completado">Completado</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1">Misioneros asignados</label>
+            <input id="f-missionaries" type="text" placeholder="Élder / Hermana..." class="w-full text-sm border border-gray-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-navy-600/20 focus:border-navy-600" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1">Fecha confirmación (Sacramental)</label>
+            <input id="f-confirm-date" type="date" class="w-full text-sm border border-gray-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-navy-600/20 focus:border-navy-600" />
+          </div>
+
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1">Miembro enlace / Amigo de apoyo del barrio</label>
+            <input id="f-buddy" type="text" placeholder="Nombre del miembro que acompaña y ayuda a integrar" class="w-full text-sm border border-gray-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-navy-600/20 focus:border-navy-600" />
+          </div>
+
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1">Notas privadas / logística</label>
+            <textarea id="f-notes" rows="2" placeholder="Detalles de transporte, familia o logística (evitar datos sensibles)" class="w-full text-sm border border-gray-200 rounded-xl px-3.5 py-2 focus:outline-none focus:ring-2 focus:ring-navy-600/20 focus:border-navy-600"></textarea>
+          </div>
+        </div>
+
+        <!-- Checklist del Capítulo 12 -->
+        <div class="bg-gray-50 rounded-2xl p-4 border border-gray-200/80">
+          <p class="text-xs font-semibold text-navy-900 uppercase tracking-wider mb-3">Lista de verificación · Capítulo 12 (T-28 a T-0)</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm">
+            <label class="flex items-start gap-2.5 cursor-pointer">
+              <input id="chk-lessons" type="checkbox" class="mt-0.5 w-4 h-4 rounded accent-navy-800" />
+              <span>Lecciones misionales completas <span class="text-xs text-gray-400">(T-28)</span></span>
+            </label>
+            <label class="flex items-start gap-2.5 cursor-pointer">
+              <input id="chk-sacrament" type="checkbox" class="mt-0.5 w-4 h-4 rounded accent-navy-800" />
+              <span>Asistencia a reuniones sacramentales <span class="text-xs text-gray-400">(T-28)</span></span>
+            </label>
+            <label class="flex items-start gap-2.5 cursor-pointer">
+              <input id="chk-introduced" type="checkbox" class="mt-0.5 w-4 h-4 rounded accent-navy-800" />
+              <span>Presentado a Obispado / Cuórum / SS <span class="text-xs text-gray-400">(T-14)</span></span>
+            </label>
+            <label class="flex items-start gap-2.5 cursor-pointer">
+              <input id="chk-interview" type="checkbox" class="mt-0.5 w-4 h-4 rounded accent-navy-800" />
+              <span>Entrevista bautismal realizada <span class="text-xs text-gray-400">(T-7)</span></span>
+            </label>
+            <label class="flex items-start gap-2.5 cursor-pointer">
+              <input id="chk-form" type="checkbox" class="mt-0.5 w-4 h-4 rounded accent-navy-800" />
+              <span>Formulario firmado y revisado <span class="text-xs text-gray-400">(T-7)</span></span>
+            </label>
+            <label class="flex items-start gap-2.5 cursor-pointer">
+              <input id="chk-logistics" type="checkbox" class="mt-0.5 w-4 h-4 rounded accent-navy-800" />
+              <span>Ropa blanca y pila confirmadas <span class="text-xs text-gray-400">(T-3)</span></span>
+            </label>
+            <label class="flex items-start gap-2.5 cursor-pointer sm:col-span-2">
+              <input id="chk-confirm" type="checkbox" class="mt-0.5 w-4 h-4 rounded accent-navy-800" />
+              <span>Fecha de confirmación en sacramental coordinada con obispado <span class="text-xs text-gray-400">(T-0)</span></span>
+            </label>
+          </div>
+        </div>
+      </form>
+
+      <div class="px-6 py-4 bg-gray-50 border-t border-gray-100 flex items-center justify-between gap-3">
+        <button type="button" id="btn-delete" class="hidden text-sm font-medium text-red-600 hover:text-red-700 px-3 py-2 rounded-xl hover:bg-red-50 transition cursor-pointer">
+          Eliminar registro
+        </button>
+        <div class="flex items-center gap-2 ml-auto">
+          <button type="button" id="btn-cancel-modal" class="text-sm font-medium text-gray-600 hover:text-gray-900 px-4 py-2 rounded-xl hover:bg-gray-200/70 transition cursor-pointer">
+            Cancelar
+          </button>
+          <button type="submit" form="baptism-form" class="bg-navy-800 hover:bg-navy-700 text-white text-sm font-medium px-5 py-2 rounded-xl shadow-sm transition cursor-pointer">
+            Guardar registro
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'bautismos_2027_cap12_v1';
+    const MONTH_NAMES = [
+      'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+      'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
+    ];
+
+    // Datos iniciales de ejemplo (fácilmente editables o eliminables)
+    const INITIAL_DATA = [
+      {
+        id: 'demo-1',
+        name: 'Carlos Mendoza López',
+        date: '2027-01-23',
+        time: '18:00 hrs',
+        place: 'Capilla del Barrio',
+        missionaries: 'Élder Morales / Élder Vega',
+        status: 'Fecha firme',
+        confirmDate: '2027-01-24',
+        buddy: 'Hno. David Ortiz',
+        notes: 'Ropa blanca confirmada talla M. Su hermana asistirá como invitada.',
+        checklist: {
+          lessons: true,
+          sacrament: true,
+          introduced: true,
+          interview: true,
+          form: true,
+          logistics: true,
+          confirm: true
+        },
+        agenda: {
+          presides: 'Obispo Ricardo Salazar',
+          conducts: 'Consejero Juan Torres',
+          prelude: 'Hna. Elena Cruz (piano)',
+          welcome: 'Consejero Juan Torres',
+          openingHymn: 'N.º 164 - Cuando me bautice',
+          openingPrayer: 'Hno. David Ortiz',
+          talk1: 'El bautismo por inmersión · Hno. Luis Peña (5 min)',
+          talk2: 'El don del Espíritu Santo · Élder Morales (5 min)',
+          musical: 'Coro de jóvenes · "Hazme andar en la luz"',
+          baptizer: 'Élder Morales',
+          witness1: 'Hno. David Ortiz',
+          witness2: 'Hno. Mario Ruiz',
+          baptismNotes: 'Toallas y ropa seca listas en vestidor norte. Agua tibia confirmada.',
+          reverence: 'Canciones de la Primaria con piano y breve presentación de los misioneros.',
+          testimonies: 'Carlos Mendoza (opcional)',
+          closingHymn: 'N.º 112 - El Espíritu de Dios',
+          closingPrayer: 'Hna. Rosa Mendoza',
+          postlude: 'Hna. Elena Cruz (piano)'
+        }
+      },
+      {
+        id: 'demo-2',
+        name: 'Sofía Ramírez',
+        date: '2027-02-13',
+        time: '17:30 hrs',
+        place: 'Capilla del Barrio',
+        missionaries: 'Hna. Díaz / Hna. Silva',
+        status: 'En preparación',
+        confirmDate: '2027-02-14',
+        buddy: 'Hna. Valeria Gómez',
+        notes: 'Falta última lección sobre mandamientos. Coordinar transporte el sábado.',
+        checklist: {
+          lessons: false,
+          sacrament: true,
+          introduced: true,
+          interview: false,
+          form: false,
+          logistics: false,
+          confirm: false
+        },
+        agenda: {
+          presides: 'Obispo Ricardo Salazar',
+          conducts: 'Consejero Juan Torres',
+          prelude: 'Pista instrumental',
+          welcome: 'Consejero Juan Torres',
+          openingHymn: 'N.º 192 - Te damos, Señor, nuestras gracias',
+          openingPrayer: 'Hna. Valeria Gómez',
+          talk1: 'La fe y el arrepentimiento · Hna. Díaz (5 min)',
+          talk2: '',
+          musical: 'Por definir',
+          baptizer: 'Por confirmar',
+          witness1: '',
+          witness2: '',
+          baptismNotes: 'Revisar talla de ropa blanca una semana antes.',
+          reverence: 'Himnos seleccionados mientras se cambia a ropa seca.',
+          testimonies: 'Sofía Ramírez (si lo desea)',
+          closingHymn: 'N.º 69 - ¡Qué firmes cimientos!',
+          closingPrayer: 'Por confirmar',
+          postlude: 'Pista instrumental'
+        }
+      },
+      {
+        id: 'demo-3',
+        name: 'Familia Navarro (2 personas)',
+        date: '2027-03-20',
+        time: '18:00 hrs',
+        place: 'Capilla del Barrio',
+        missionaries: 'Élder Morales / Élder Vega',
+        status: 'En preparación',
+        confirmDate: '2027-03-21',
+        buddy: 'Fam. Ortega',
+        notes: 'Apoyar con cuidado de niños pequeños durante el servicio.',
+        checklist: {
+          lessons: false,
+          sacrament: true,
+          introduced: false,
+          interview: false,
+          form: false,
+          logistics: false,
+          confirm: false
+        },
+        agenda: {
+          presides: '',
+          conducts: '',
+          prelude: '',
+          welcome: '',
+          openingHymn: '',
+          openingPrayer: '',
+          talk1: '',
+          talk2: '',
+          musical: '',
+          baptizer: '',
+          witness1: '',
+          witness2: '',
+          baptismNotes: '',
+          reverence: '',
+          testimonies: '',
+          closingHymn: '',
+          closingPrayer: '',
+          postlude: ''
+        }
+      }
+    ];
+
+    let baptisms = [];
+    let currentMonth = 0; // Enero = 0 (2027)
+    let currentYear = 2027;
+    let selectedAgendaId = null;
+
+    // --- Persistencia ---
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          baptisms = JSON.parse(raw);
+        } else {
+          baptisms = structuredClone(INITIAL_DATA);
+          saveData();
+        }
+      } catch (e) {
+        baptisms = structuredClone(INITIAL_DATA);
+      }
+      if (baptisms.length > 0 && !selectedAgendaId) {
+        selectedAgendaId = baptisms[0].id;
+      }
+    }
+
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(baptisms));
+    }
+
+    // --- Utilidades ---
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+      setTimeout(() => {
+        toast.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => toast.classList.add('hidden'), 300);
+      }, 2400);
+    }
+
+    function calcProgress(chk = {}) {
+      const keys = ['lessons', 'sacrament', 'introduced', 'interview', 'form', 'logistics', 'confirm'];
+      const done = keys.filter(k => Boolean(chk[k])).length;
+      return Math.round((done / keys.length) * 100);
+    }
+
+    function formatDateShort(iso) {
+      if (!iso) return '—';
+      const [y, m, d] = iso.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    function daysUntil(iso) {
+      if (!iso) return null;
+      const target = new Date(iso + 'T00:00:00');
+      const now = new Date();
+      now.setHours(0, 0, 0, 0);
+      return Math.ceil((target - now) / (1000 * 60 * 60 * 24));
+    }
+
+    function statusBadge(status) {
+      const map = {
+        'Fecha firme': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        'En preparación': 'bg-amber-50 text-amber-700 border-amber-200',
+        'Pospuesto en privado': 'bg-slate-100 text-slate-600 border-slate-200',
+        'Completado': 'bg-navy-50 text-navy-700 border-navy-200'
+      };
+      return map[status] || 'bg-gray-100 text-gray-700 border-gray-200';
+    }
+
+    function statusDot(status) {
+      const map = {
+        'Fecha firme': 'bg-emerald-500',
+        'En preparación': 'bg-amber-400',
+        'Pospuesto en privado': 'bg-slate-400',
+        'Completado': 'bg-navy-600'
+      };
+      return map[status] || 'bg-gray-400';
+    }
+
+    // --- Renderizado KPIs ---
+    function renderKPIs() {
+      const total = baptisms.length;
+      const firm = baptisms.filter(b => b.status === 'Fecha firme').length;
+      const prep = baptisms.filter(b => b.status === 'En preparación').length;
+      const avg = total
+        ? Math.round(baptisms.reduce((acc, b) => acc + calcProgress(b.checklist), 0) / total)
+        : 0;
+
+      document.getElementById('kpi-total').textContent = total;
+      document.getElementById('kpi-firm').textContent = firm;
+      document.getElementById('kpi-prep').textContent = prep;
+      document.getElementById('kpi-avg').textContent = `${avg}%`;
+    }
+
+    // --- Renderizado Calendario ---
+    function renderCalendar() {
+      document.getElementById('calendar-title').textContent = `${MONTH_NAMES[currentMonth]} ${currentYear}`;
+      const grid = document.getElementById('calendar-grid');
+      grid.innerHTML = '';
+
+      const firstDay = new Date(currentYear, currentMonth, 1).getDay();
+      const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+
+      // Espacios vacíos iniciales
+      for (let i = 0; i < firstDay; i++) {
+        const empty = document.createElement('div');
+        empty.className = 'calendar-cell bg-gray-50/50 p-2';
+        grid.appendChild(empty);
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const mm = String(currentMonth + 1).padStart(2, '0');
+        const dd = String(day).padStart(2, '0');
+        const iso = `${currentYear}-${mm}-${dd}`;
+        const items = baptisms.filter(b => b.date === iso);
+
+        const cell = document.createElement('div');
+        cell.className = 'calendar-cell p-2 flex flex-col gap-1 bg-white';
+        cell.innerHTML = `<span class="text-xs font-medium text-gray-500">${day}</span>`;
+
+        items.forEach(item => {
+          const pill = document.createElement('button');
+          pill.className = `text-left text-[11px] font-medium px-2 py-1 rounded-lg border truncate flex items-center gap-1.5 cursor-pointer hover:opacity-85 transition ${statusBadge(item.status)}`;
+          pill.innerHTML = `<span class="w-1.5 h-1.5 rounded-full shrink-0 ${statusDot(item.status)}"></span><span class="truncate">${item.name}</span>`;
+          pill.onclick = () => openModal(item.id);
+          cell.appendChild(pill);
+        });
+
+        grid.appendChild(cell);
+      }
+    }
+
+    // --- Renderizado Tabla ---
+    function renderTable() {
+      const tbody = document.getElementById('table-body');
+      const empty = document.getElementById('empty-state');
+      const search = document.getElementById('search-input').value.toLowerCase();
+      const filter = document.getElementById('filter-status').value;
+
+      const filtered = baptisms
+        .filter(b => (filter === 'all' ? true : b.status === filter))
+        .filter(b =>
+          b.name.toLowerCase().includes(search) ||
+          (b.missionaries || '').toLowerCase().includes(search) ||
+          (b.buddy || '').toLowerCase().includes(search)
+        )
+        .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+
+      tbody.innerHTML = '';
+      if (filtered.length === 0) {
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      filtered.forEach(b => {
+        const pct = calcProgress(b.checklist);
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-gray-50/70 transition';
+        tr.innerHTML = `
+          <td class="px-5 py-3.5">
+            <div class="font-semibold text-navy-900">${b.name}</div>
+            <div class="text-xs text-gray-500">${b.place || 'Capilla del Barrio'}</div>
+          </td>
+          <td class="px-4 py-3.5 whitespace-nowrap">
+            <div class="font-medium text-gray-800">${formatDateShort(b.date)}</div>
+            <div class="text-xs text-gray-500">${b.time || '—'}</div>
+          </td>
+          <td class="px-4 py-3.5">
+            <div class="text-gray-800">${b.missionaries || '—'}</div>
+            <div class="text-xs text-gray-500">Enlace: ${b.buddy || 'Sin asignar'}</div>
+          </td>
+          <td class="px-4 py-3.5 whitespace-nowrap">
+            <span class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full border ${statusBadge(b.status)}">
+              <span class="w-1.5 h-1.5 rounded-full ${statusDot(b.status)}"></span>${b.status}
+            </span>
+          </td>
+          <td class="px-4 py-3.5 min-w-[140px]">
+            <div class="flex items-center gap-2">
+              <div class="flex-1 h-2 bg-gray-200 rounded-full overflow-hidden">
+                <div class="h-full bg-navy-800 rounded-full transition-all" style="width:${pct}%"></div>
+              </div>
+              <span class="text-xs font-semibold text-navy-800 w-9 text-right">${pct}%</span>
+            </div>
+          </td>
+          <td class="px-5 py-3.5 text-right whitespace-nowrap space-x-1">
+            <button data-agenda="${b.id}" class="text-xs font-medium text-navy-700 hover:bg-navy-50 px-2.5 py-1.5 rounded-lg transition cursor-pointer">Agenda</button>
+            <button data-edit="${b.id}" class="text-xs font-medium text-gray-700 hover:bg-gray-100 px-2.5 py-1.5 rounded-lg transition cursor-pointer">Editar</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      tbody.querySelectorAll('[data-edit]').forEach(btn => {
+        btn.onclick = () => openModal(btn.dataset.edit);
+      });
+      tbody.querySelectorAll('[data-agenda]').forEach(btn => {
+        btn.onclick = () => {
+          selectedAgendaId = btn.dataset.agenda;
+          switchTab('agenda');
+        };
+      });
+    }
+
+    // --- Renderizado Cuenta Regresiva ---
+    function renderCountdown() {
+      const container = document.getElementById('countdown-cards');
+      const empty = document.getElementById('countdown-empty');
+      container.innerHTML = '';
+
+      const active = baptisms
+        .filter(b => b.status !== 'Completado')
+        .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+
+      if (active.length === 0) {
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      const labels = [
+        ['lessons', 'Lecciones completas (T-28)'],
+        ['sacrament', 'Asistencia sacramental (T-28)'],
+        ['introduced', 'Presentado a líderes (T-14)'],
+        ['interview', 'Entrevista bautismal (T-7)'],
+        ['form', 'Formulario firmado (T-7)'],
+        ['logistics', 'Ropa blanca y pila (T-3)'],
+        ['confirm', 'Confirmación sacramental (T-0)']
+      ];
+
+      active.forEach(b => {
+        const d = daysUntil(b.date);
+        const pct = calcProgress(b.checklist);
+        const urgencyClass =
+          d !== null && d <= 7 && pct < 100
+            ? 'border-red-200 bg-red-50/40'
+            : d !== null && d <= 14 && pct < 80
+            ? 'border-amber-200 bg-amber-50/30'
+            : 'border-gray-200/80 bg-white';
+
+        const daysText =
+          d === null ? 'Sin fecha' : d < 0 ? `Hace ${Math.abs(d)} días` : d === 0 ? '¡Hoy!' : `Faltan ${d} días`;
+
+        const card = document.createElement('div');
+        card.className = `rounded-2xl border p-5 shadow-sm flex flex-col gap-3 ${urgencyClass}`;
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <h3 class="font-semibold text-navy-900 text-base">${b.name}</h3>
+              <p class="text-xs text-gray-500">${formatDateShort(b.date)} · ${b.time || '—'} · ${b.missionaries || 'Sin misioneros'}</p>
+            </div>
+            <span class="text-xs font-semibold px-3 py-1 rounded-full bg-white border border-gray-200 text-navy-800 whitespace-nowrap">${daysText}</span>
+          </div>
+          <div>
+            <div class="flex justify-between text-xs font-medium text-gray-600 mb-1">
+              <span>Checklist Capítulo 12</span>
+              <span>${pct}%</span>
+            </div>
+            <div class="h-2 bg-gray-200 rounded-full overflow-hidden">
+              <div class="h-full bg-navy-800 rounded-full transition-all" style="width:${pct}%"></div>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs pt-1">
+            ${labels.map(([k, lbl]) => {
+              const ok = b.checklist?.[k];
+              return `<div class="flex items-center gap-1.5 ${ok ? 'text-emerald-700 font-medium' : 'text-gray-500'}">
+                <span>${ok ? '✓' : '○'}</span><span>${lbl}</span>
+              </div>`;
+            }).join('')}
+          </div>
+          <div class="pt-2 border-t border-gray-200/70 flex justify-end gap-2">
+            <button data-edit-c="${b.id}" class="text-xs font-medium bg-white border border-gray-200 hover:bg-gray-50 text-navy-800 px-3 py-1.5 rounded-lg cursor-pointer transition">Actualizar checklist</button>
+            <button data-agenda-c="${b.id}" class="text-xs font-medium bg-navy-800 hover:bg-navy-700 text-white px-3 py-1.5 rounded-lg cursor-pointer transition">Abrir agenda</button>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+
+      container.querySelectorAll('[data-edit-c]').forEach(btn => {
+        btn.onclick = () => openModal(btn.dataset.editC);
+      });
+      container.querySelectorAll('[data-agenda-c]').forEach(btn => {
+        btn.onclick = () => {
+          selectedAgendaId = btn.dataset.agendaC;
+          switchTab('agenda');
+        };
+      });
+    }
+
+    // --- Renderizado Agenda ---
+    function populateAgendaSelector() {
+      const sel = document.getElementById('agenda-selector');
+      sel.innerHTML = '';
+      if (baptisms.length === 0) {
+        sel.innerHTML = '<option value="">No hay bautismos</option>';
+        return;
+      }
+      baptisms.forEach(b => {
+        const opt = document.createElement('option');
+        opt.value = b.id;
+        opt.textContent = `${b.name} (${formatDateShort(b.date)})`;
+        sel.appendChild(opt);
+      });
+      if (!selectedAgendaId || !baptisms.some(b => b.id === selectedAgendaId)) {
+        selectedAgendaId = baptisms[0].id;
+      }
+      sel.value = selectedAgendaId;
+      loadAgendaFields(selectedAgendaId);
+    }
+
+    function loadAgendaFields(id) {
+      const b = baptisms.find(x => x.id === id);
+      if (!b) return;
+      const a = b.agenda || {};
+      document.getElementById('ag-name').value = b.name || '';
+      document.getElementById('ag-date').value = formatDateShort(b.date);
+      document.getElementById('ag-time').value = b.time || '';
+      document.getElementById('ag-place').value = b.place || '';
+      document.getElementById('ag-presides').value = a.presides || '';
+      document.getElementById('ag-conducts').value = a.conducts || '';
+      document.getElementById('ag-prelude').value = a.prelude || '';
+      document.getElementById('ag-welcome').value = a.welcome || '';
+      document.getElementById('ag-opening-hymn').value = a.openingHymn || '';
+      document.getElementById('ag-opening-prayer').value = a.openingPrayer || '';
+      document.getElementById('ag-talk-1').value = a.talk1 || '';
+      document.getElementById('ag-talk-2').value = a.talk2 || '';
+      document.getElementById('ag-musical').value = a.musical || '';
+      document.getElementById('ag-baptizer').value = a.baptizer || '';
+      document.getElementById('ag-witness-1').value = a.witness1 || '';
+      document.getElementById('ag-witness-2').value = a.witness2 || '';
+      document.getElementById('ag-baptism-notes').value = a.baptismNotes || '';
+      document.getElementById('ag-reverence').value = a.reverence || '';
+      document.getElementById('ag-testimonies').value = a.testimonies || '';
+      document.getElementById('ag-closing-hymn').value = a.closingHymn || '';
+      document.getElementById('ag-closing-prayer').value = a.closingPrayer || '';
+      document.getElementById('ag-postlude').value = a.postlude || '';
+      document.getElementById('ag-confirm-date').textContent = formatDateShort(b.confirmDate);
+    }
+
+    function saveAgendaFields() {
+      const b = baptisms.find(x => x.id === selectedAgendaId);
+      if (!b) return;
+      b.agenda = {
+        presides: document.getElementById('ag-presides').value.trim(),
+        conducts: document.getElementById('ag-conducts').value.trim(),
+        prelude: document.getElementById('ag-prelude').value.trim(),
+        welcome: document.getElementById('ag-welcome').value.trim(),
+        openingHymn: document.getElementById('ag-opening-hymn').value.trim(),
+        openingPrayer: document.getElementById('ag-opening-prayer').value.trim(),
+        talk1: document.getElementById('ag-talk-1').value.trim(),
+        talk2: document.getElementById('ag-talk-2').value.trim(),
+        musical: document.getElementById('ag-musical').value.trim(),
+        baptizer: document.getElementById('ag-baptizer').value.trim(),
+        witness1: document.getElementById('ag-witness-1').value.trim(),
+        witness2: document.getElementById('ag-witness-2').value.trim(),
+        baptismNotes: document.getElementById('ag-baptism-notes').value.trim(),
+        reverence: document.getElementById('ag-reverence').value.trim(),
+        testimonies: document.getElementById('ag-testimonies').value.trim(),
+        closingHymn: document.getElementById('ag-closing-hymn').value.trim(),
+        closingPrayer: document.getElementById('ag-closing-prayer').value.trim(),
+        postlude: document.getElementById('ag-postlude').value.trim()
+      };
+      saveData();
+      showToast('Agenda guardada correctamente');
+    }
+
+    function copyWhatsAppSummary() {
+      saveAgendaFields();
+      const b = baptisms.find(x => x.id === selectedAgendaId);
+      if (!b) return;
+      const a = b.agenda || {};
+      const lines = [
+        `*PROGRAMA DE SERVICIO BAUTISMAL*`,
+        `👤 Candidato(a): ${b.name}`,
+        `📅 Fecha: ${formatDateShort(b.date)} | ⏰ ${b.time || 'Por definir'}`,
+        `📍 Lugar: ${b.place || 'Capilla del Barrio'}`,
+        `Preside: ${a.presides || 'Por confirmar'} | Dirige: ${a.conducts || 'Por confirmar'}`,
+        ``,
+        `1. Preludio: ${a.prelude || '—'}`,
+        `2. Bienvenida: ${a.welcome || '—'}`,
+        `3. Himno / Oración apertura: ${a.openingHymn || '—'} / ${a.openingPrayer || '—'}`,
+        `4. Mensajes: ${a.talk1 || '—'}${a.talk2 ? ' | ' + a.talk2 : ''}`,
+        `5. Número musical: ${a.musical || '—'}`,
+        `6. Bautiza: ${a.baptizer || '—'} (Testigos: ${a.witness1 || '—'}, ${a.witness2 || '—'})`,
+        `7. Reverencia: ${a.reverence || '—'}`,
+        `8. Testimonios: ${a.testimonies || 'Opcional'}`,
+        `9. Himno / Oración final: ${a.closingHymn || '—'} / ${a.closingPrayer || '—'}`,
+        `10. Posludio: ${a.postlude || '—'}`,
+        ``,
+        `🕊️ Confirmación en Sacramental: ${formatDateShort(b.confirmDate)}`
+      ].join('\n');
+
+      const ta = document.createElement('textarea');
+      ta.value = lines;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Resumen copiado para WhatsApp');
+      } catch (err) {
+        showToast('No se pudo copiar el texto');
+      }
+      document.body.removeChild(ta);
+    }
+
+    // --- Modal Agregar / Editar ---
+    function openModal(id = null) {
+      const modal = document.getElementById('modal');
+      const form = document.getElementById('baptism-form');
+      const btnDelete = document.getElementById('btn-delete');
+      form.reset();
+
+      if (id) {
+        const b = baptisms.find(x => x.id === id);
+        if (!b) return;
+        document.getElementById('modal-title').textContent = 'Editar Bautismo';
+        document.getElementById('f-id').value = b.id;
+        document.getElementById('f-name').value = b.name || '';
+        document.getElementById('f-date').value = b.date || '';
+        document.getElementById('f-time').value = b.time || '';
+        document.getElementById('f-place').value = b.place || '';
+        document.getElementById('f-status').value = b.status || 'En preparación';
+        document.getElementById('f-missionaries').value = b.missionaries || '';
+        document.getElementById('f-confirm-date').value = b.confirmDate || '';
+        document.getElementById('f-buddy').value = b.buddy || '';
+        document.getElementById('f-notes').value = b.notes || '';
+        const c = b.checklist || {};
+        document.getElementById('chk-lessons').checked = Boolean(c.lessons);
+        document.getElementById('chk-sacrament').checked = Boolean(c.sacrament);
+        document.getElementById('chk-introduced').checked = Boolean(c.introduced);
+        document.getElementById('chk-interview').checked = Boolean(c.interview);
+        document.getElementById('chk-form').checked = Boolean(c.form);
+        document.getElementById('chk-logistics').checked = Boolean(c.logistics);
+        document.getElementById('chk-confirm').checked = Boolean(c.confirm);
+        btnDelete.classList.remove('hidden');
+      } else {
+        document.getElementById('modal-title').textContent = 'Nuevo Bautismo';
+        document.getElementById('f-id').value = '';
+        document.getElementById('f-date').value = `2027-${String(currentMonth + 1).padStart(2, '0')}-15`;
+        document.getElementById('f-time').value = '18:00 hrs';
+        document.getElementById('f-place').value = 'Capilla del Barrio';
+        btnDelete.classList.add('hidden');
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeModal() {
+      const modal = document.getElementById('modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // --- Cambio de Pestañas ---
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.tab === tab);
+      });
+      document.getElementById('view-calendar').classList.toggle('hidden', tab !== 'calendar');
+      document.getElementById('view-countdown').classList.toggle('hidden', tab !== 'countdown');
+      document.getElementById('view-agenda').classList.toggle('hidden', tab !== 'agenda');
+      if (tab === 'countdown') renderCountdown();
+      if (tab === 'agenda') populateAgendaSelector();
+    }
+
+    function renderAll() {
+      renderKPIs();
+      renderCalendar();
+      renderTable();
+      renderCountdown();
+    }
+
+    // --- Event Listeners ---
+    document.addEventListener('DOMContentLoaded', () => {
+      loadData();
+      renderAll();
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      document.getElementById('prev-month').onclick = () => {
+        if (currentMonth > 0) {
+          currentMonth--;
+          renderCalendar();
+        }
+      };
+      document.getElementById('next-month').onclick = () => {
+        if (currentMonth < 11) {
+          currentMonth++;
+          renderCalendar();
+        }
+      };
+
+      document.getElementById('search-input').addEventListener('input', renderTable);
+      document.getElementById('filter-status').addEventListener('change', renderTable);
+
+      document.getElementById('btn-open-modal').onclick = () => openModal();
+      document.getElementById('btn-close-modal').onclick = closeModal;
+      document.getElementById('btn-cancel-modal').onclick = closeModal;
+
+      document.getElementById('baptism-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const id = document.getElementById('f-id').value;
+        const payload = {
+          name: document.getElementById('f-name').value.trim(),
+          date: document.getElementById('f-date').value,
+          time: document.getElementById('f-time').value.trim(),
+          place: document.getElementById('f-place').value.trim(),
+          status: document.getElementById('f-status').value,
+          missionaries: document.getElementById('f-missionaries').value.trim(),
+          confirmDate: document.getElementById('f-confirm-date').value,
+          buddy: document.getElementById('f-buddy').value.trim(),
+          notes: document.getElementById('f-notes').value.trim(),
+          checklist: {
+            lessons: document.getElementById('chk-lessons').checked,
+            sacrament: document.getElementById('chk-sacrament').checked,
+            introduced: document.getElementById('chk-introduced').checked,
+            interview: document.getElementById('chk-interview').checked,
+            form: document.getElementById('chk-form').checked,
+            logistics: document.getElementById('chk-logistics').checked,
+            confirm: document.getElementById('chk-confirm').checked
+          }
+        };
+
+        if (id) {
+          const idx = baptisms.findIndex(x => x.id === id);
+          if (idx >= 0) {
+            baptisms[idx] = { ...baptisms[idx], ...payload };
+          }
+          showToast('Registro actualizado');
+        } else {
+          const newId = 'b-' + Date.now();
+          baptisms.push({ id: newId, ...payload, agenda: {} });
+          selectedAgendaId = newId;
+          showToast('Nuevo bautismo agregado');
+        }
+        saveData();
+        renderAll();
+        closeModal();
+      });
+
+      document.getElementById('btn-delete').onclick = () => {
+        const id = document.getElementById('f-id').value;
+        if (!id) return;
+        baptisms = baptisms.filter(x => x.id !== id);
+        if (selectedAgendaId === id) {
+          selectedAgendaId = baptisms[0]?.id || null;
+        }
+        saveData();
+        renderAll();
+        closeModal();
+        showToast('Registro eliminado');
+      };
+
+      document.getElementById('agenda-selector').addEventListener('change', e => {
+        selectedAgendaId = e.target.value;
+        loadAgendaFields(selectedAgendaId);
+      });
+      document.getElementById('btn-save-agenda').onclick = saveAgendaFields;
+      document.getElementById('btn-copy-whatsapp').onclick = copyWhatsAppSummary;
+      document.getElementById('btn-print-agenda').onclick = () => {
+        saveAgendaFields();
+        window.print();
+      };
+    });
+  </script>
+</body>
+</html>
